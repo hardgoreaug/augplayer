@@ -3,7 +3,7 @@
   "short_name": "AUG",
   "start_url": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#eceef0",
   "theme_color": "#eceef0",
   "icons": [

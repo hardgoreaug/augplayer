@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AUG</title>
+<meta name="description" content="AUG — São Paulo, Brasil">
 <meta name="theme-color" content="#eceef0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="AUG">
@@ -15,160 +16,230 @@
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; background: #eceef0; color: #111; overflow: hidden;
     font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; }
+  img { user-select: none; -webkit-user-drag: none; }
+  button { background: none; border: 0; color: inherit; cursor: pointer; padding: 4px; line-height: 0; font: inherit; }
+  .screen { position: fixed; inset: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    transition: opacity .35s, transform .35s; }
+  body:not(.on-home) #home, body.on-home #player { opacity: 0; pointer-events: none; }
+  body:not(.on-home) #home { transform: scale(.97); }
+  body.on-home #player { transform: scale(1.03); }
 
-  /* Caixa do CD (9:16) em cima, controles embaixo */
-  body { display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
-  #stage { position: relative; flex: none;
-    width: min(100vw, calc((100dvh - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 0.5625));
-    aspect-ratio: 9 / 16; }
-  #case { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; }
+  /* ============ Tela inicial ============ */
+  #home { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  #home .wrap { max-width: 1040px; margin: 0 auto; padding: 8vh 24px 48px; }
+  #brand { display: flex; flex-direction: column; align-items: center; gap: 18px; margin-bottom: 6vh; }
+  #brand .cat { width: clamp(110px, 28vw, 180px); }
+  #brand .aug { width: clamp(120px, 30vw, 200px); }
+  #brand p { font-size: 13px; letter-spacing: 3px; opacity: .45; text-transform: uppercase; }
 
-  /* Disco: coordenadas tiradas do quadro 1080x1920 do vídeo */
-  #disc { position: absolute; left: 1.67%; top: 22.45%; width: 95.93%; aspect-ratio: 1;
-    animation: spin 1.6s linear infinite; animation-play-state: paused;
-    will-change: transform; cursor: pointer; user-select: none; -webkit-user-drag: none; }
-  body.playing #disc { animation-play-state: running; }
+  #tracks { list-style: none; display: grid; gap: 10px; }
+  .track { position: relative; display: flex; align-items: center; gap: 16px; padding: 10px; border-radius: 14px; cursor: pointer;
+    background: rgba(255,255,255,.55); transition: background .2s, transform .2s; }
+  .track:hover { background: #fff; }
+  .track:active { transform: scale(.98); }
+  .track img { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; background: #ddd; flex: none; }
+  .track b { display: block; font-size: 18px; }
+  .track span { font-size: 13px; opacity: .5; }
+  .track .eq { margin-left: auto; width: 22px; opacity: 0; }
+  .track.on .eq { opacity: 1; }
+  .eq i { display: inline-block; width: 4px; margin-right: 2px; height: 14px; background: #111; border-radius: 2px; transform-origin: bottom; transform: scaleY(.4); }
+  body.playing .track.on .eq i { animation: eq .9s ease-in-out infinite; }
+  .eq i:nth-child(2) { animation-delay: -.3s !important; } .eq i:nth-child(3) { animation-delay: -.6s !important; }
+  @keyframes eq { 0%,100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
+
+  #buy { display: block; text-align: center; margin-top: 36px; font-size: 14px; color: #111; opacity: .55; }
+
+  /* Tablet e desktop: capas em grade */
+  @media (min-width: 700px) {
+    #tracks { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 22px; }
+    .track { flex-direction: column; align-items: flex-start; gap: 12px; padding: 12px; background: transparent; }
+    .track:hover { background: rgba(255,255,255,.7); }
+    .track img { width: 100%; height: auto; aspect-ratio: 1; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
+    .track .eq { position: absolute; right: 14px; bottom: 24px; }
+    .track > div { padding: 0 2px; }
+  }
+
+  /* ============ Player ============ */
+  #player { display: flex; align-items: center; justify-content: center; flex-direction: column; }
+  #back { position: absolute; z-index: 5; top: calc(env(safe-area-inset-top) + 10px); left: calc(env(safe-area-inset-left) + 10px);
+    width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.75);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: grid; place-items: center; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+  #back svg { width: 22px; }
+
+  #stage { position: relative; flex: none; }
+  .case { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .disc { position: absolute; aspect-ratio: 1; cursor: pointer;
+    animation: spin 1.6s linear infinite; animation-play-state: paused; will-change: transform; }
+  body.playing .disc { animation-play-state: running; }
   @keyframes spin { to { transform: rotate(360deg); } }
-
-  /* Ícone de play no centro do disco quando pausado */
-  #hint { position: absolute; left: 50%; top: 49.4%; width: 15%; aspect-ratio: 1;
-    transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+  #hint { position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
     background: rgba(255,255,255,.75); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
     display: grid; place-items: center; transition: opacity .25s; }
   #hint svg { width: 42%; margin-left: 8%; }
   body.playing #hint { opacity: 0; }
 
-  /* Painel "tocando agora", ao lado do gato */
+  /* Vertical (celular / tablet em pé): caixa 9:16, controles embaixo */
+  .h { display: none; }
+  #stage { width: min(100vw, calc((100dvh - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 0.5625)); aspect-ratio: 9 / 16; }
+  .v.disc { left: 1.67%; top: 22.45%; width: 95.93%; }
+  #hint { left: 49.6%; top: 49.4%; width: 15%; }
   #now { flex: none; width: min(100vw, 520px); height: 150px; padding: 12px 22px 8px;
     display: flex; flex-direction: column; justify-content: space-between; }
+  #art { display: none; }
+
+  /* Horizontal (desktop / tablet deitado): caixa 4:3, painel ao lado */
+  @media (min-aspect-ratio: 1/1) {
+    #player { flex-direction: row; gap: clamp(20px, 3vw, 56px); padding: 24px 24px 24px 76px; }
+    .v { display: none; } .h { display: block; }
+    #stage { width: min(calc(100vw - 480px), calc((100dvh - 48px) * 1.3333)); aspect-ratio: 4 / 3; }
+    .h.disc { left: 19.58%; top: 8.24%; width: 61.11%; }
+    #hint { left: 50.14%; top: 48.98%; width: 11%; }
+    #now { width: 330px; height: auto; gap: 22px; justify-content: center; padding: 0; }
+    #art { display: block; width: 100%; aspect-ratio: 1; border-radius: 10px; object-fit: cover; background: #ddd; box-shadow: 0 10px 30px rgba(0,0,0,.15); }
+    #thumb { display: none; }
+    #title { font-size: 28px !important; white-space: normal !important; }
+    #status { font-size: 15px !important; }
+  }
+  /* Celular deitado: painel menor */
+  @media (min-aspect-ratio: 1/1) and (max-height: 520px) {
+    #stage { width: min(calc(100vw - 350px), calc((100dvh - 24px) * 1.3333)); }
+    #player { padding: 12px 12px 12px 64px; }
+    #now { width: 240px; gap: 10px; }
+    #art { display: none; } #thumb { display: block; }
+    #title { font-size: 20px !important; }
+  }
+
   #row1 { display: flex; align-items: center; gap: 10px; min-width: 0; }
   #thumb { width: 2.6em; height: 2.6em; border-radius: 4px; object-fit: cover; background: #ddd; flex: none; }
   #meta { min-width: 0; flex: 1; }
   #title { font-weight: 700; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #status { font-size: 13px; opacity: .55; }
-  #listbtn { flex: none; }
-
   #bar { position: relative; height: 18px; cursor: pointer; touch-action: none; }
   #bar::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 4px; border-radius: 2px; background: rgba(0,0,0,.15); }
   #fill { position: absolute; left: 0; top: 7px; height: 4px; width: 0; border-radius: 2px; background: #111; }
   #times { display: flex; justify-content: space-between; font-size: 11px; opacity: .55; margin-top: -2px; }
-
   #ctrls { display: flex; justify-content: center; align-items: center; gap: 44px; }
-  button { background: none; border: 0; color: inherit; cursor: pointer; padding: 4px; line-height: 0; }
-  button svg { width: 26px; height: auto; }
+  #ctrls svg { width: 26px; height: auto; }
   #play svg { width: 38px; }
-
-  /* Lista de faixas */
-  #sheet { position: fixed; inset: 0; background: rgba(0,0,0,.35); opacity: 0; pointer-events: none; transition: opacity .25s; }
-  #sheet.open { opacity: 1; pointer-events: auto; }
-  #list { position: absolute; left: 0; right: 0; bottom: 0; max-width: 560px; margin: 0 auto;
-    background: #f7f7f8; border-radius: 20px 20px 0 0; padding: 14px 16px calc(20px + env(safe-area-inset-bottom));
-    transform: translateY(100%); transition: transform .3s; }
-  #sheet.open #list { transform: none; }
-  #list .grab { width: 40px; height: 5px; border-radius: 3px; background: #ccc; margin: 0 auto 14px; }
-  #list h3 { font-size: 13px; letter-spacing: 2px; opacity: .5; margin: 0 4px 10px; }
-  .track { display: flex; align-items: center; gap: 14px; padding: 10px 4px; border-radius: 10px; cursor: pointer; }
-  .track img { width: 54px; height: 54px; border-radius: 6px; object-fit: cover; background: #ddd; }
-  .track b { display: block; font-size: 17px; }
-  .track span { font-size: 13px; opacity: .55; }
-  .track.on { background: #e6e6ea; }
-  #list a { display: block; text-align: center; font-size: 14px; color: #111; opacity: .6; margin-top: 12px; }
 </style>
 </head>
-<body>
-  <div id="stage">
-    <img id="case" src="img/case.jpg" alt="">
-    <img id="disc" src="img/disc.webp" alt="Tocar / pausar">
-    <div id="hint"><svg viewBox="0 0 24 24"><path d="M6 4l15 8-15 8z"/></svg></div>
+<body class="on-home">
 
-  </div>
+  <!-- ============ Tela inicial ============ -->
+  <section id="home" class="screen">
+    <div class="wrap">
+      <header id="brand">
+        <img class="cat" src="img/cat.png" alt="">
+        <img class="aug" src="img/aug.png" alt="AUG">
+        <p>São Paulo · Brasil</p>
+      </header>
+      <ul id="tracks"></ul>
+      <a id="buy" href="https://aaaug.bandcamp.com/" target="_blank" rel="noopener">Ouvir e comprar no Bandcamp ↗</a>
+    </div>
+  </section>
+
+  <!-- ============ Player ============ -->
+  <section id="player" class="screen">
+    <button id="back" aria-label="Voltar para as faixas"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#111" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+
+    <div id="stage">
+      <img class="case v" src="img/case.jpg" alt="">
+      <img class="case h" src="img/case-h.jpg" alt="">
+      <img class="disc v" src="img/disc.webp" alt="Tocar / pausar">
+      <img class="disc h" src="img/disc-h.webp" alt="Tocar / pausar">
+      <div id="hint"><svg viewBox="0 0 24 24"><path d="M6 4l15 8-15 8z"/></svg></div>
+    </div>
 
     <div id="now">
-    <div id="row1">
-      <img id="thumb" alt="">
-      <div id="meta"><div id="title">AUG</div><div id="status">Toque no CD para tocar</div></div>
-      <button id="listbtn" aria-label="Faixas"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10" stroke="#111" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      <img id="art" alt="">
+      <div id="row1">
+        <img id="thumb" alt="">
+        <div id="meta"><div id="title">AUG</div><div id="status">Toque no CD para tocar</div></div>
+      </div>
+      <div>
+        <div id="bar"><div id="fill"></div></div>
+        <div id="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+      </div>
+      <div id="ctrls">
+        <button id="prev" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5L9 12l11 7z"/></svg></button>
+        <button id="play" aria-label="Tocar"><svg viewBox="0 0 24 24"><path id="playicon" d="M7 4l14 8-14 8z"/></svg></button>
+        <button id="next" aria-label="Próxima"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg></button>
+      </div>
     </div>
-    <div>
-      <div id="bar"><div id="fill"></div></div>
-      <div id="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
-    </div>
-    <div id="ctrls">
-      <button id="prev" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5L9 12l11 7z"/></svg></button>
-      <button id="play" aria-label="Tocar"><svg viewBox="0 0 24 24"><path id="playicon" d="M7 4l14 8-14 8z"/></svg></button>
-      <button id="next" aria-label="Próxima"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg></button>
-    </div>
-  </div>
-
-  <div id="sheet">
-    <div id="list">
-      <div class="grab"></div>
-      <h3>FAIXAS</h3>
-      <div id="tracks"></div>
-      <a href="https://aaaug.bandcamp.com/" target="_blank" rel="noopener">Comprar no Bandcamp ↗</a>
-    </div>
-  </div>
+  </section>
 
   <audio id="audio" preload="metadata"></audio>
 
 <script>
-// Faixas: o áudio fica na pasta audio/ deste repositório.
-// Para adicionar uma nova, suba o MP3 em audio/ e copie uma linha.
+// Faixas: o áudio fica em audio/ e as capas em img/covers/.
+// Para adicionar uma nova, suba os arquivos e copie uma linha.
 const TRACKS = [
-  { title: "VLSV",      file: "audio/vlsv.mp3",      art: "img/covers/vlsv.jpg", date: "23 nov 2026" },
-  { title: "ULTRaug",   file: "audio/ultraug.mp3",   art: "img/covers/ultraug.jpg", date: "18 nov 2026" },
+  { title: "VLSV",      file: "audio/vlsv.mp3",      art: "img/covers/vlsv.jpg",      date: "23 nov 2026" },
+  { title: "ULTRaug",   file: "audio/ultraug.mp3",   art: "img/covers/ultraug.jpg",   date: "18 nov 2026" },
   { title: "DRKS1DRVL", file: "audio/drks1drvl.mp3", art: "img/covers/drks1drvl.jpg", date: "17 nov 2026" },
-  { title: "MRSMSK",    file: "audio/mrsmsk.mp3",    art: "img/covers/mrsmsk.jpg", date: "28 out 2026" },
+  { title: "MRSMSK",    file: "audio/mrsmsk.mp3",    art: "img/covers/mrsmsk.jpg",    date: "28 out 2026" },
 ];
 
 const $ = id => document.getElementById(id);
 const audio = $("audio");
-let idx = 0, loaded = false;
+let idx = -1;
 
 const PLAY = "M7 4l14 8-14 8z", PAUSE = "M6 4h4v16H6zM14 4h4v16h-4z";
 const fmt = s => isFinite(s) ? Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0") : "0:00";
 const status = t => $("status").textContent = t;
 
-// Lista
+// ---------- Tela inicial ----------
 TRACKS.forEach((t, i) => {
-  const el = document.createElement("div");
-  el.className = "track";
-  el.innerHTML = `<img src="${t.art}" alt=""><div><b>${t.title}</b><span>${t.date}</span></div>`;
-  el.onclick = () => { load(i, true); $("sheet").classList.remove("open"); };
-  $("tracks").appendChild(el);
+  const li = document.createElement("li");
+  li.className = "track";
+  li.innerHTML = `<img src="${t.art}" alt=""><div><b>${t.title}</b><span>${t.date}</span></div>
+                  <div class="eq"><i></i><i></i><i></i></div>`;
+  li.onclick = () => { if (i !== idx) load(i, true); showPlayer(); };
+  $("tracks").appendChild(li);
 });
 
+// Navegação entre telas (o botão "voltar" do celular também funciona)
+function showPlayer() {
+  if (!document.body.classList.contains("on-home")) return;
+  document.body.classList.remove("on-home");
+  history.pushState({ p: 1 }, "", "#tocando");
+}
+function showHome() { document.body.classList.add("on-home"); }
+$("back").onclick = () => (history.state && history.state.p ? history.back() : showHome());
+window.addEventListener("popstate", showHome);
+if (location.hash) history.replaceState(null, "", location.pathname);
+
+// ---------- Player ----------
 function load(i, autoplay) {
   idx = (i + TRACKS.length) % TRACKS.length;
   const t = TRACKS[idx];
-  audio.src = t.file; loaded = true;
+  audio.src = t.file;
   $("title").textContent = t.title;
-  $("thumb").src = t.art;
+  $("thumb").src = $("art").src = t.art;
   $("fill").style.width = "0";
-  $("cur").textContent = "0:00"; $("dur").textContent = "0:00";
+  $("cur").textContent = $("dur").textContent = "0:00";
   [...$("tracks").children].forEach((el, k) => el.classList.toggle("on", k === idx));
   status("Carregando…");
   if ("mediaSession" in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: t.title, artist: "AUG", album: "aaaug.bandcamp.com",
-      artwork: [{ src: t.art, sizes: "700x700", type: "image/jpeg" }]
+      artwork: [{ src: new URL(t.art, location.href).href, sizes: "800x800", type: "image/jpeg" }]
     });
   }
-  if (autoplay) audio.play().catch(() => {});
+  if (autoplay) audio.play().catch(() => status("Toque no CD para tocar"));
 }
 
 function toggle() {
-  if (!loaded) return load(idx, true);
+  if (idx < 0) return load(0, true);
   audio.paused ? audio.play().catch(() => {}) : audio.pause();
 }
+const prev = () => (audio.currentTime > 3 ? audio.currentTime = 0 : load(idx - 1, true));
+const next = () => load(idx + 1, true);
 
-$("disc").onclick = toggle;
+document.querySelectorAll(".disc").forEach(d => d.onclick = toggle);
 $("play").onclick = toggle;
-$("prev").onclick = () => (audio.currentTime > 3 ? audio.currentTime = 0 : load(idx - 1, true));
-$("next").onclick = () => load(idx + 1, true);
-$("listbtn").onclick = () => $("sheet").classList.add("open");
-$("sheet").onclick = e => { if (e.target.id === "sheet") $("sheet").classList.remove("open"); };
+$("prev").onclick = prev;
+$("next").onclick = next;
 
 // Arrastar na barra para avançar/voltar
 const seek = e => {
@@ -181,11 +252,20 @@ $("bar").addEventListener("pointermove", e => { if (e.buttons) seek(e); });
 
 // Deslizar no CD troca de faixa
 let sx = null;
-$("disc").addEventListener("touchstart", e => sx = e.touches[0].clientX, { passive: true });
-$("disc").addEventListener("touchend", e => {
+$("stage").addEventListener("touchstart", e => sx = e.touches[0].clientX, { passive: true });
+$("stage").addEventListener("touchend", e => {
   if (sx === null) return;
   const dx = e.changedTouches[0].clientX - sx; sx = null;
-  if (Math.abs(dx) > 60) { e.preventDefault(); load(idx + (dx < 0 ? 1 : -1), true); }
+  if (Math.abs(dx) > 60) { e.preventDefault(); dx < 0 ? next() : load(idx - 1, true); }
+});
+
+// Teclado (desktop): espaço toca/pausa, setas trocam faixa, Esc volta
+document.addEventListener("keydown", e => {
+  if (document.body.classList.contains("on-home")) return;
+  if (e.code === "Space") { e.preventDefault(); toggle(); }
+  else if (e.key === "ArrowRight") next();
+  else if (e.key === "ArrowLeft") prev();
+  else if (e.key === "Escape") $("back").click();
 });
 
 // O CD gira só enquanto toca
@@ -196,25 +276,25 @@ const setPlaying = on => {
 audio.addEventListener("playing", () => { setPlaying(true); status("Tocando"); });
 audio.addEventListener("pause", () => { setPlaying(false); status("Pausado"); });
 audio.addEventListener("waiting", () => status("Carregando…"));
-audio.addEventListener("error", () => { setPlaying(false); status("Áudio ainda não disponível"); });
+audio.addEventListener("error", () => { if (idx >= 0) { setPlaying(false); status("Não consegui carregar o áudio"); } });
 audio.addEventListener("loadedmetadata", () => $("dur").textContent = fmt(audio.duration));
 audio.addEventListener("timeupdate", () => {
   $("cur").textContent = fmt(audio.currentTime);
   if (audio.duration) $("fill").style.width = (audio.currentTime / audio.duration * 100) + "%";
 });
-audio.addEventListener("ended", () => load(idx + 1, true));
+audio.addEventListener("ended", next);
 
-// Controles na tela de bloqueio
+// Controles na tela de bloqueio / teclas de mídia
 if ("mediaSession" in navigator) {
   navigator.mediaSession.setActionHandler("play", () => audio.play());
   navigator.mediaSession.setActionHandler("pause", () => audio.pause());
-  navigator.mediaSession.setActionHandler("previoustrack", () => load(idx - 1, true));
-  navigator.mediaSession.setActionHandler("nexttrack", () => load(idx + 1, true));
+  navigator.mediaSession.setActionHandler("previoustrack", prev);
+  navigator.mediaSession.setActionHandler("nexttrack", next);
 }
 
-// Mostra a primeira faixa sem tocar
+// Prepara a primeira faixa no player sem tocar
 $("title").textContent = TRACKS[0].title;
-$("thumb").src = TRACKS[0].art;
+$("thumb").src = $("art").src = TRACKS[0].art;
 </script>
 </body>
 </html>
