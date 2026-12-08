@@ -119,7 +119,7 @@ const TRACKS = [
   { title: "VLSV",      file: "audio/vlsv.mp3",      art: "https://f4.bcbits.com/img/a0253103100_10.jpg", date: "23 nov 2026" },
   { title: "ULTRaug",   file: "audio/ultraug.mp3",   art: "https://f4.bcbits.com/img/a1858972346_10.jpg", date: "18 nov 2026" },
   { title: "DRKS1DRVL", file: "audio/drks1drvl.mp3", art: "https://f4.bcbits.com/img/a0058163602_10.jpg", date: "17 nov 2026" },
-  { title: "MRSMSK",    file: "audio/mrsmsk.mp3",    art: "https://f4.bcbits.com/img/a1973047262_10.jpg", date: "28 out 2026" },
+  { title: "MRSMSK",    file: "audio/mrsmsk.mp3",    art: "img/covers/mrsmsk.jpg", date: "28 out 2026" },
 ];
 
 const $ = id => document.getElementById(id);
@@ -152,7 +152,7 @@ function load(i, autoplay) {
   if ("mediaSession" in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: t.title, artist: "AUG", album: "aaaug.bandcamp.com",
-      artwork: [{ src: t.art, sizes: "1200x1200", type: "image/jpeg" }]
+      artwork: [{ src: t.art, sizes: "700x700", type: "image/jpeg" }]
     });
   }
   if (autoplay) audio.play().catch(() => {});
