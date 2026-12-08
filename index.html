@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AUG</title>
+<meta name="theme-color" content="#eceef0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AUG">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="icon" href="img/icon-192.png">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: #eceef0; color: #111; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; }
+
+  /* Caixa do CD (9:16) em cima, controles embaixo */
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  #stage { position: relative; flex: none;
+    width: min(100vw, calc((100dvh - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 0.5625));
+    aspect-ratio: 9 / 16; }
+  #case { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; }
+
+  /* Disco: coordenadas tiradas do quadro 1080x1920 do vídeo */
+  #disc { position: absolute; left: 1.67%; top: 22.45%; width: 95.93%; aspect-ratio: 1;
+    animation: spin 1.6s linear infinite; animation-play-state: paused;
+    will-change: transform; cursor: pointer; user-select: none; -webkit-user-drag: none; }
+  body.playing #disc { animation-play-state: running; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Ícone de play no centro do disco quando pausado */
+  #hint { position: absolute; left: 50%; top: 49.4%; width: 15%; aspect-ratio: 1;
+    transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+    background: rgba(255,255,255,.75); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    display: grid; place-items: center; transition: opacity .25s; }
+  #hint svg { width: 42%; margin-left: 8%; }
+  body.playing #hint { opacity: 0; }
+
+  /* Painel "tocando agora", ao lado do gato */
+  #now { flex: none; width: min(100vw, 520px); height: 150px; padding: 12px 22px 8px;
+    display: flex; flex-direction: column; justify-content: space-between; }
+  #row1 { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  #thumb { width: 2.6em; height: 2.6em; border-radius: 4px; object-fit: cover; background: #ddd; flex: none; }
+  #meta { min-width: 0; flex: 1; }
+  #title { font-weight: 700; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #status { font-size: 13px; opacity: .55; }
+  #listbtn { flex: none; }
+
+  #bar { position: relative; height: 18px; cursor: pointer; touch-action: none; }
+  #bar::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 4px; border-radius: 2px; background: rgba(0,0,0,.15); }
+  #fill { position: absolute; left: 0; top: 7px; height: 4px; width: 0; border-radius: 2px; background: #111; }
+  #times { display: flex; justify-content: space-between; font-size: 11px; opacity: .55; margin-top: -2px; }
+
+  #ctrls { display: flex; justify-content: center; align-items: center; gap: 44px; }
+  button { background: none; border: 0; color: inherit; cursor: pointer; padding: 4px; line-height: 0; }
+  button svg { width: 26px; height: auto; }
+  #play svg { width: 38px; }
+
+  /* Lista de faixas */
+  #sheet { position: fixed; inset: 0; background: rgba(0,0,0,.35); opacity: 0; pointer-events: none; transition: opacity .25s; }
+  #sheet.open { opacity: 1; pointer-events: auto; }
+  #list { position: absolute; left: 0; right: 0; bottom: 0; max-width: 560px; margin: 0 auto;
+    background: #f7f7f8; border-radius: 20px 20px 0 0; padding: 14px 16px calc(20px + env(safe-area-inset-bottom));
+    transform: translateY(100%); transition: transform .3s; }
+  #sheet.open #list { transform: none; }
+  #list .grab { width: 40px; height: 5px; border-radius: 3px; background: #ccc; margin: 0 auto 14px; }
+  #list h3 { font-size: 13px; letter-spacing: 2px; opacity: .5; margin: 0 4px 10px; }
+  .track { display: flex; align-items: center; gap: 14px; padding: 10px 4px; border-radius: 10px; cursor: pointer; }
+  .track img { width: 54px; height: 54px; border-radius: 6px; object-fit: cover; background: #ddd; }
+  .track b { display: block; font-size: 17px; }
+  .track span { font-size: 13px; opacity: .55; }
+  .track.on { background: #e6e6ea; }
+  #list a { display: block; text-align: center; font-size: 14px; color: #111; opacity: .6; margin-top: 12px; }
+</style>
+</head>
+<body>
+  <div id="stage">
+    <img id="case" src="img/case.jpg" alt="">
+    <img id="disc" src="img/disc.webp" alt="Tocar / pausar">
+    <div id="hint"><svg viewBox="0 0 24 24"><path d="M6 4l15 8-15 8z"/></svg></div>
+
+  </div>
+
+    <div id="now">
+    <div id="row1">
+      <img id="thumb" alt="">
+      <div id="meta"><div id="title">AUG</div><div id="status">Toque no CD para tocar</div></div>
+      <button id="listbtn" aria-label="Faixas"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10" stroke="#111" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+    </div>
+    <div>
+      <div id="bar"><div id="fill"></div></div>
+      <div id="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+    </div>
+    <div id="ctrls">
+      <button id="prev" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5L9 12l11 7z"/></svg></button>
+      <button id="play" aria-label="Tocar"><svg viewBox="0 0 24 24"><path id="playicon" d="M7 4l14 8-14 8z"/></svg></button>
+      <button id="next" aria-label="Próxima"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg></button>
+    </div>
+  </div>
+
+  <div id="sheet">
+    <div id="list">
+      <div class="grab"></div>
+      <h3>FAIXAS</h3>
+      <div id="tracks"></div>
+      <a href="https://aaaug.bandcamp.com/" target="_blank" rel="noopener">Comprar no Bandcamp ↗</a>
+    </div>
+  </div>
+
+  <audio id="audio" preload="metadata"></audio>
+
+<script>
+// Faixas: o áudio fica na pasta audio/ deste repositório.
+// Para adicionar uma nova, suba o MP3 em audio/ e copie uma linha.
+const TRACKS = [
+  { title: "VLSV",      file: "audio/vlsv.mp3",      art: "https://f4.bcbits.com/img/a0253103100_10.jpg", date: "23 nov 2026" },
+  { title: "ULTRaug",   file: "audio/ultraug.mp3",   art: "https://f4.bcbits.com/img/a1858972346_10.jpg", date: "18 nov 2026" },
+  { title: "DRKS1DRVL", file: "audio/drks1drvl.mp3", art: "https://f4.bcbits.com/img/a0058163602_10.jpg", date: "17 nov 2026" },
+  { title: "MRSMSK",    file: "audio/mrsmsk.mp3",    art: "https://f4.bcbits.com/img/a1973047262_10.jpg", date: "28 out 2026" },
+];
+
+const $ = id => document.getElementById(id);
+const audio = $("audio");
+let idx = 0, loaded = false;
+
+const PLAY = "M7 4l14 8-14 8z", PAUSE = "M6 4h4v16H6zM14 4h4v16h-4z";
+const fmt = s => isFinite(s) ? Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0") : "0:00";
+const status = t => $("status").textContent = t;
+
+// Lista
+TRACKS.forEach((t, i) => {
+  const el = document.createElement("div");
+  el.className = "track";
+  el.innerHTML = `<img src="${t.art}" alt=""><div><b>${t.title}</b><span>${t.date}</span></div>`;
+  el.onclick = () => { load(i, true); $("sheet").classList.remove("open"); };
+  $("tracks").appendChild(el);
+});
+
+function load(i, autoplay) {
+  idx = (i + TRACKS.length) % TRACKS.length;
+  const t = TRACKS[idx];
+  audio.src = t.file; loaded = true;
+  $("title").textContent = t.title;
+  $("thumb").src = t.art;
+  $("fill").style.width = "0";
+  $("cur").textContent = "0:00"; $("dur").textContent = "0:00";
+  [...$("tracks").children].forEach((el, k) => el.classList.toggle("on", k === idx));
+  status("Carregando…");
+  if ("mediaSession" in navigator) {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: t.title, artist: "AUG", album: "aaaug.bandcamp.com",
+      artwork: [{ src: t.art, sizes: "1200x1200", type: "image/jpeg" }]
+    });
+  }
+  if (autoplay) audio.play().catch(() => {});
+}
+
+function toggle() {
+  if (!loaded) return load(idx, true);
+  audio.paused ? audio.play().catch(() => {}) : audio.pause();
+}
+
+$("disc").onclick = toggle;
+$("play").onclick = toggle;
+$("prev").onclick = () => (audio.currentTime > 3 ? audio.currentTime = 0 : load(idx - 1, true));
+$("next").onclick = () => load(idx + 1, true);
+$("listbtn").onclick = () => $("sheet").classList.add("open");
+$("sheet").onclick = e => { if (e.target.id === "sheet") $("sheet").classList.remove("open"); };
+
+// Arrastar na barra para avançar/voltar
+const seek = e => {
+  if (!audio.duration) return;
+  const r = $("bar").getBoundingClientRect();
+  audio.currentTime = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * audio.duration;
+};
+$("bar").addEventListener("pointerdown", e => { seek(e); $("bar").setPointerCapture(e.pointerId); });
+$("bar").addEventListener("pointermove", e => { if (e.buttons) seek(e); });
+
+// Deslizar no CD troca de faixa
+let sx = null;
+$("disc").addEventListener("touchstart", e => sx = e.touches[0].clientX, { passive: true });
+$("disc").addEventListener("touchend", e => {
+  if (sx === null) return;
+  const dx = e.changedTouches[0].clientX - sx; sx = null;
+  if (Math.abs(dx) > 60) { e.preventDefault(); load(idx + (dx < 0 ? 1 : -1), true); }
+});
+
+// O CD gira só enquanto toca
+const setPlaying = on => {
+  document.body.classList.toggle("playing", on);
+  $("playicon").setAttribute("d", on ? PAUSE : PLAY);
+};
+audio.addEventListener("playing", () => { setPlaying(true); status("Tocando"); });
+audio.addEventListener("pause", () => { setPlaying(false); status("Pausado"); });
+audio.addEventListener("waiting", () => status("Carregando…"));
+audio.addEventListener("error", () => { setPlaying(false); status("Áudio ainda não disponível"); });
+audio.addEventListener("loadedmetadata", () => $("dur").textContent = fmt(audio.duration));
+audio.addEventListener("timeupdate", () => {
+  $("cur").textContent = fmt(audio.currentTime);
+  if (audio.duration) $("fill").style.width = (audio.currentTime / audio.duration * 100) + "%";
+});
+audio.addEventListener("ended", () => load(idx + 1, true));
+
+// Controles na tela de bloqueio
+if ("mediaSession" in navigator) {
+  navigator.mediaSession.setActionHandler("play", () => audio.play());
+  navigator.mediaSession.setActionHandler("pause", () => audio.pause());
+  navigator.mediaSession.setActionHandler("previoustrack", () => load(idx - 1, true));
+  navigator.mediaSession.setActionHandler("nexttrack", () => load(idx + 1, true));
+}
+
+// Mostra a primeira faixa sem tocar
+$("title").textContent = TRACKS[0].title;
+$("thumb").src = TRACKS[0].art;
+</script>
+</body>
+</html>
